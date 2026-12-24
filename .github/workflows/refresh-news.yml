@@ -56,7 +56,7 @@ jobs:
               'updated': datetime.datetime.now(datetime.timezone.utc).isoformat(),
               'articles': articles[:12]
           }
-          pathlib.Path('docs/news.json').write_text(json.dumps(output, ensure_ascii=False, indent=2) + '\\n', encoding='utf-8')
+          pathlib.Path('docs/news.json').write_text(json.dumps(output, ensure_ascii=False, indent=2) + chr(10), encoding='utf-8')
           print('Saved', len(output['articles']), 'articles')
           PY
       - name: Commit updated feed
