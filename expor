@@ -1,0 +1,19 @@
+Export Trading & Buyer Finder — MVP
+Website prototipe untuk mencatat dan meriset calon buyer ekspor produk kerajinan dan furnitur.
+Menjalankan
+Buka `index.html` dengan Chrome atau Edge.
+Data tersimpan di localStorage browser yang sedang dipakai.
+Untuk pindah perangkat, gunakan Ekspor CSV lalu Impor CSV.
+Fitur
+Dashboard jumlah lead dan status verifikasi
+Buyer Finder: pencarian dan filter
+Tambah/edit/hapus data buyer
+URL website dan URL sumber bukti
+Impor/ekspor CSV
+Tautan sumber riset pasar
+Batasan penting
+Ini MVP lokal, belum terhubung ke Supabase, login, backend, atau pembaruan otomatis.
+Tidak ada data buyer nyata yang diisi otomatis. Isi lead dari riset yang dilakukan dan verifikasi setiap sumber sebelum menandai Terverifikasi.
+Jangan masukkan rahasia, password, atau data pribadi yang tidak diperlukan.
+Deploy
+Unggah `index.html` ke layanan hosting statis seperti Cloudflare Pages. Jika ingin sinkronisasi multi-perangkat, sambungkan backend/database secara terpisah setelah skema dan akses diuji.
