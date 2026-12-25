@@ -40,14 +40,14 @@ jobs:
           for product in products:
             for year in years:
               params = {
-                "period":str(year), "partnerCode":"360",
+                "reporterCode":"156,842,392,276,826,410", "period":str(year), "partnerCode":"360",
                 "cmdCode":product["hs"], "flowCode":"M", "partner2Code":"0",
                 "motCode":"0", "customsCode":"C00", "includeDesc":"true"
               }
               url = base + "?" + urllib.parse.urlencode(params)
               req = urllib.request.Request(url, headers={"User-Agent":"DailyExportRadar/1.0 (+official UN Comtrade public preview)"})
               try:
-                with urllib.request.urlopen(req, timeout=35) as response:
+                with urllib.request.urlopen(req, timeout=15) as response:
                   payload = json.loads(response.read().decode("utf-8"))
                 data = payload.get("data", [])
                 for item in data:
@@ -64,7 +64,7 @@ jobs:
                   })
               except Exception as exc:
                 errors.append({"hs":product["hs"],"year":year,"error":str(exc)[:250]})
-              time.sleep(1.1)
+              time.sleep(1.0)
           # Keep the last good feed if the public preview is temporarily unavailable.
           if not rows:
             previous = pathlib.Path("docs/radar.json")
