@@ -13,6 +13,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: refresh-export-news-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
@@ -120,5 +124,6 @@ jobs:
             echo "News feed unchanged"
           else
             git commit -m "Refresh export trading news feed"
+            git pull --rebase origin main
             git push
           fi
