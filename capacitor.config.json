@@ -1,0 +1,6 @@
+{
+  "appId": "com.zainfounder.exportfinder",
+  "appName": "Export Trading & Buyer Finder",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
