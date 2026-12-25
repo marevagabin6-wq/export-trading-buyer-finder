@@ -9,7 +9,23 @@
     '180100': {local:'Kakao',ease:58,capital:52,competition:58},
     '090411': {local:'Lada',ease:70,capital:68,competition:60},
     '940360': {local:'Kayu legal / furnitur',ease:42,capital:35,competition:63},
-    '460212': {local:'Rotan',ease:62,capital:55,competition:45}
+    '460212': {local:'Rotan',ease:62,capital:55,competition:45},
+    '230210': {local:'Limbah jagung',ease:68,capital:72,competition:45},
+    '121300': {local:'Jerami/sekam padi',ease:70,capital:75,competition:48},
+    '230240': {local:'Dedak padi',ease:72,capital:70,competition:55},
+    '530500': {local:'Sabut/serat kelapa',ease:68,capital:60,competition:55},
+    '140490': {local:'Tempurung kelapa (proxy)',ease:60,capital:60,competition:58},
+    '140110': {local:'Bambu',ease:75,capital:68,competition:52},
+    '440140': {local:'Limbah kayu legal',ease:55,capital:60,competition:50},
+    '060490': {local:'Daun tanaman kering (proxy)',ease:65,capital:75,competition:45},
+    '230310': {local:'Ampas singkong',ease:70,capital:68,competition:48},
+    '090190': {local:'Kulit kopi',ease:65,capital:75,competition:45},
+    '180200': {local:'Kulit kakao',ease:65,capital:72,competition:48},
+    '120799': {local:'Biji lokal (kode kelompok)',ease:50,capital:55,competition:60},
+    '310100': {local:'Limbah peternakan diolah',ease:55,capital:60,competition:55},
+    '030389': {local:'Hasil perikanan',ease:50,capital:40,competition:70},
+    '230800': {local:'Limbah nabati untuk pakan',ease:62,capital:65,competition:55},
+    '230690': {local:'Residu minyak nabati',ease:55,capital:50,competition:60}
   };
   function score(row) {
     const m=productMeta[row.hs]||{ease:45,capital:40,competition:55};
@@ -24,7 +40,7 @@
   function buildRows() {
     const map=new Map();
     for(const r of (feed?.records||[])){
-      const key=[r.hs,r.market].join('|');
+      const key=[r.hs,r.product,r.market].join('|');
       if(!map.has(key)) map.set(key,{hs:r.hs,product:r.product,localInput:r.localInput,market:r.market,years:{}});
       const o=map.get(key); o.years[r.year]=r.tradeValueUsd == null ? null : Number(r.tradeValueUsd);
     }
@@ -44,6 +60,11 @@
     if(!feed){status.textContent='Memuat data perdagangan resmi…';return}
     items=buildRows();
     const products=new Set(items.map(x=>x.product));
+    const productFilter=$('radarProductFilter');
+    const selectedFilter=productFilter.value;
+    const options=[...new Map((feed.records||[]).map(r=>[r.hs,{hs:r.hs,product:r.product}])).values()].sort((a,b)=>a.product.localeCompare(b.product));
+    productFilter.innerHTML='<option value="">Semua produk</option>'+options.map(p=>'<option value="'+esc(p.hs)+'">'+esc(p.product)+' · HS '+esc(p.hs)+'</option>').join('');
+    if(options.some(p=>p.hs===selectedFilter)) productFilter.value=selectedFilter;
     $('radarUpdated').textContent=feed.updatedAt?'Pengambilan data: '+new Date(feed.updatedAt).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB':'Feed belum berhasil diperbarui';
     $('radarSource').textContent=feed.retrievalNote||'Data perdagangan tahunan. Data bukan harga harian dan bukan bukti buyer aktif.';
     $('radarProducts').textContent=products.size;
@@ -51,7 +72,7 @@
     $('radarRecords').textContent=items.length;
     const newest=items.map(x=>x.latestYear).filter(Boolean).sort((a,b)=>b-a)[0];
     $('radarPeriod').textContent=newest||'—';
-    const filter=$('radarProductFilter').value, q=$('radarCountryFilter').value.trim().toLowerCase();
+    const filter=productFilter.value, q=$('radarCountryFilter').value.trim().toLowerCase();
     const shown=items.filter(x=>(!filter||x.hs===filter)&&(!q||x.market.toLowerCase().includes(q)));
     $('radarRows').innerHTML=shown.slice(0,100).map(x=>'<tr><td><b>'+esc(x.product)+'</b><div class="label">HS '+esc(x.hs)+'</div></td><td>'+esc(x.market)+'</td><td>'+esc(x.localInput)+'</td><td>'+money(x.latestValue)+'<div class="label">'+esc(x.latestYear||'')+'</div></td><td>'+(x.growthPct==null?'Belum cukup data':(x.growthPct>=0?'+':'' )+num(x.growthPct)+'%')+'</td><td><span class="oppscore">'+x.score+'/100</span><div class="label">'+esc(x.label)+'</div></td><td><a href="https://comtrade.un.org/en/api-docs" target="_blank" rel="noopener">UN Comtrade ↗</a></td></tr>').join('');
     $('radarEmpty').style.display=shown.length?'none':'block';
@@ -77,7 +98,7 @@
   $('radarProductFilter')?.addEventListener('change',render);
   $('radarCountryFilter')?.addEventListener('input',render);
   $('radarExport')?.addEventListener('click',()=>{
-    const rows=items.map(x=>({product:x.product,hs:x.hs,market:x.market,localInput:x.localInput,latestYear:x.latestYear,importValueUSD:x.latestValue,priorYear:x.priorYear,priorImportValueUSD:x.priorValue,growthPct:x.growthPct,screeningScore:x.score,source:'UN Comtrade Public Preview API'}));
+    const rows=items.map(x=>({product:x.product,hs:x.hs,market:x.market,localInput:x.localInput,mappingNote:x.mappingNote,latestYear:x.latestYear,importValueUSD:x.latestValue,priorYear:x.priorYear,priorImportValueUSD:x.priorValue,growthPct:x.growthPct,screeningScore:x.score,source:'UN Comtrade Public Preview API'}));
     const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
     const keys=Object.keys(rows[0]||{product:'',hs:'',market:''});
     const csv=[keys.join(','),...rows.map(r=>keys.map(k=>quote(r[k])).join(','))].join('\r\n');
