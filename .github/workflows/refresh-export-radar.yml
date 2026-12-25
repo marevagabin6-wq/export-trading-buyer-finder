@@ -76,7 +76,7 @@ jobs:
               print("No data returned; preserved previous radar feed.")
               raise SystemExit(0)
             print("No records from UN Comtrade. Request errors:", json.dumps(errors, ensure_ascii=False))
-  raise SystemExit("UN Comtrade returned no data; no feed was written.")
+            raise SystemExit("UN Comtrade returned no data; no feed was written.")
           rows.sort(key=lambda x: (x["hs"], x["year"], str(x["market"])))
           out = {
             "schemaVersion":1, "updatedAt":now.isoformat(), "source":"UN Comtrade Public Preview API",
