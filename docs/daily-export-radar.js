@@ -49,7 +49,7 @@
     $('radarProducts').textContent=products.size;
     $('radarMarkets').textContent=new Set(items.map(x=>x.market)).size;
     $('radarRecords').textContent=items.length;
-    const newest=[...new Set((feed.yearsRequested||[]))].sort((a,b)=>b-a)[0];
+    const newest=items.map(x=>x.latestYear).filter(Boolean).sort((a,b)=>b-a)[0];
     $('radarPeriod').textContent=newest||'—';
     const filter=$('radarProductFilter').value, q=$('radarCountryFilter').value.trim().toLowerCase();
     const shown=items.filter(x=>(!filter||x.hs===filter)&&(!q||x.market.toLowerCase().includes(q)));
