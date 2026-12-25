@@ -2,9 +2,5 @@
   "appId": "com.zainfounder.exportfinder",
   "appName": "Export Trading & Buyer Finder",
   "webDir": "www",
-  "bundledWebRuntime": false,
-  "server": {
-    "url": "https://marevagabin6-wq.github.io/export-trading-buyer-finder/",
-    "cleartext": false
-  }
+  "bundledWebRuntime": false
 }
