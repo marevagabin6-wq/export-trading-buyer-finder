@@ -6,9 +6,19 @@
     return;
   }
   const $ = app.$;
+  // Persist login on this browser/device so users do not need to log in on every visit.
   const client = window.supabase.createClient(
     'https://pfpuqfbbsrhdaeyyvtzm.supabase.co',
-    'sb_publishable_Yuxmy5DkYyriUDQgfQ24ug_Sw3kjT_b'
+    'sb_publishable_Yuxmy5DkYyriUDQgfQ24ug_Sw3kjT_b',
+    {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        storage: window.localStorage,
+        storageKey: 'export-finder-auth-v1'
+      }
+    }
   );
   let user = null, ready = false, deals = [];
   const msg = (s, bad=false) => { $('authMessage').textContent=s; $('authMessage').style.color=bad?'#b42318':'var(--muted)'; };
@@ -53,12 +63,13 @@
     user=session?.user||null;
     $('authForm').style.display=user?'none':'grid'; $('logoutBtn').hidden=!user;
     $('authTitle').textContent=user?'Database terhubung':'Hubungkan akun database';
+    $('authPanel').style.display=user?'none':'block';
     if(!user){ready=false;$('authStatus').textContent='Login untuk menyimpan data Export Finder di Supabase, bukan hanya di browser ini.';msg('Belum login. Data di database belum dimuat.');return;}
     $('authStatus').textContent='Login sebagai '+user.email+'. Memuat data…';
     try{await load()}catch(e){ready=false;msg('Gagal memuat database: '+(e.message||e),true);}
   }
   $('authForm').onsubmit=async e=>{e.preventDefault();const btn=$('loginBtn');btn.disabled=true;msg('Sedang login…');try{const {error}=await client.auth.signInWithPassword({email:$('authEmail').value.trim(),password:$('authPassword').value});if(error)throw error;msg('Login berhasil, memuat database…');}catch(err){msg(err.message||'Login gagal.',true);}finally{btn.disabled=false;}};
-  $('signupBtn').onclick=async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||password.length<8){msg('Isi email dan password minimal 8 karakter dulu.',true);return;}const btn=$('signupBtn');btn.disabled=true;msg('Membuat akun website…');try{const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;if(data.session)msg('Akun dibuat, sedang memuat database…');else msg('Akun dibuat. Cek email untuk konfirmasi, lalu login di sini.');}catch(err){msg(err.message||'Gagal membuat akun.',true);}finally{btn.disabled=false;}};
+  $('signupBtn').onclick=async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||password.length<8){msg('Isi email dan password minimal 8 karakter dulu.',true);return;}const btn=$('signupBtn');btn.disabled=true;msg('Membuat akun website…');try{const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;if(data.session)msg('Akun dibuat, sedang memuat database…');else msg('Konfirmasi email cukup sekali. Setelah dikonfirmasi, login sekali di browser ini. Jangan pilih “Buat akun website” lagi.');}catch(err){msg(err.message||'Gagal membuat akun.',true);}finally{btn.disabled=false;}};
   $('logoutBtn').onclick=async()=>{const {error}=await client.auth.signOut();if(error)msg(error.message,true);await refresh();};
   client.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(['SIGNED_IN','SIGNED_OUT','TOKEN_REFRESHED','USER_UPDATED'].includes(event))setTimeout(()=>refresh().catch(e=>msg(e.message,true)),0);});
 
