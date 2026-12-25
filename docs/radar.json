@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": null,
+  "source": "UN Comtrade Public Preview API",
+  "sourceUrl": "https://comtrade.un.org/en/api-docs",
+  "retrievalNote": "Data feed belum pernah berhasil dijalankan. Jalankan workflow Refresh Daily Export Radar untuk mengambil data resmi.",
+  "yearsRequested": [],
+  "records": [],
+  "errors": [],
+  "priceData": {
+    "available": false,
+    "note": "Harga internasional per produk belum tersedia. Nilai perdagangan impor bukan harga satuan."
+  }
+}
