@@ -30,11 +30,27 @@ jobs:
           years = [2025, 2026, 2027]
           fetch_years = [year for year in years if year <= now.year]
           products = [
-            {"hs":"090111","name":"Kopi hijau (belum disangrai)","local":"Kopi","category":"RURAL OPPORTUNITY"},
-            {"hs":"180100","name":"Biji kakao","local":"Kakao","category":"RURAL OPPORTUNITY"},
-            {"hs":"090411","name":"Lada","local":"Lada","category":"RURAL OPPORTUNITY"},
-            {"hs":"940360","name":"Furnitur kayu lainnya","local":"Kayu legal / furnitur","category":"VALUE ADDED"},
-            {"hs":"460212","name":"Anyaman rotan","local":"Rotan","category":"VALUE ADDED"}
+            {"hs":"090111","name":"Kopi hijau (belum disangrai)","local":"Kopi","category":"RURAL OPPORTUNITY","mapping":"Kode HS produk langsung"},
+            {"hs":"180100","name":"Biji kakao","local":"Kakao","category":"RURAL OPPORTUNITY","mapping":"Kode HS produk langsung"},
+            {"hs":"090411","name":"Lada","local":"Lada","category":"RURAL OPPORTUNITY","mapping":"Kode HS produk langsung"},
+            {"hs":"940360","name":"Furnitur kayu lainnya","local":"Kayu legal / furnitur","category":"VALUE ADDED","mapping":"Produk olahan; bahan kayu harus legal"},
+            {"hs":"460212","name":"Anyaman rotan","local":"Rotan","category":"VALUE ADDED","mapping":"Produk olahan"},
+            {"hs":"230210","name":"Dedak dan residu pengolahan jagung","local":"Dedak jagung / limbah penggilingan jagung","category":"RURAL OPPORTUNITY","mapping":"Proxy residu jagung; bukan kode khusus tongkol/batang"},
+            {"hs":"121300","name":"Jerami dan sekam serealia, belum diolah","local":"Jerami padi / sekam padi","category":"RURAL OPPORTUNITY","mapping":"Kode kelompok; tidak memisahkan jerami dan sekam padi"},
+            {"hs":"230240","name":"Dedak dan residu serealia lainnya","local":"Dedak padi / residu penggilingan padi","category":"RURAL OPPORTUNITY","mapping":"Kode kelompok; periksa rincian HS nasional"},
+            {"hs":"530500","name":"Serat kelapa (coir) dan serat nabati sejenis","local":"Sabut dan serat kelapa","category":"RURAL OPPORTUNITY","mapping":"Kode kelompok serat; verifikasi klasifikasi tarif terbaru"},
+            {"hs":"140490","name":"Produk nabati lainnya yang tidak dirinci","local":"Tempurung kelapa / bahan nabati","category":"WATCHLIST","mapping":"Proxy luas; bukan kode khusus tempurung kelapa"},
+            {"hs":"140110","name":"Bambu mentah untuk anyaman","local":"Bambu","category":"RURAL OPPORTUNITY","mapping":"Periksa edisi HS dan aturan negara tujuan"},
+            {"hs":"440140","name":"Limbah dan sisa kayu, bukan serbuk gergaji","local":"Limbah penggergajian kayu legal","category":"RURAL OPPORTUNITY","mapping":"Pastikan jenis limbah dan legalitas kayu sesuai kode"},
+            {"hs":"060490","name":"Daun, cabang dan bagian tanaman untuk hiasan, dikeringkan","local":"Daun pisang / daun tanaman","category":"VALUE ADDED","mapping":"Proxy daun kering untuk hiasan; bukan kode khusus daun pisang"},
+            {"hs":"230310","name":"Residu pembuatan pati, termasuk singkong","local":"Ampas singkong / residu tapioka","category":"RURAL OPPORTUNITY","mapping":"Paling sesuai untuk residu industri pati; kulit singkong segar bisa berbeda"},
+            {"hs":"090190","name":"Kulit dan sekam kopi; pengganti kopi","local":"Kulit kopi","category":"RURAL OPPORTUNITY","mapping":"Kode HS dapat berubah menurut edisi; verifikasi sebelum ekspor"},
+            {"hs":"180200","name":"Kulit, sekam dan limbah kakao","local":"Kulit kakao","category":"RURAL OPPORTUNITY","mapping":"Kode produk limbah kakao"},
+            {"hs":"120799","name":"Biji dan buah berminyak lainnya","local":"Biji-bijian lokal","category":"RURAL OPPORTUNITY","mapping":"Kelompok luas; tentukan jenis biji untuk HS yang tepat"},
+            {"hs":"310100","name":"Pupuk dari produk hewani atau nabati","local":"Limbah peternakan yang diolah","category":"VALUE ADDED","mapping":"Produk pupuk olahan; bukan kotoran mentah"},
+            {"hs":"030389","name":"Ikan beku lainnya","local":"Hasil perikanan","category":"RURAL OPPORTUNITY","mapping":"Contoh produk perikanan, bukan seluruh hasil/perisa limbah ikan"},
+            {"hs":"230800","name":"Bahan nabati dan limbah nabati untuk pakan","local":"Tongkol/batang jagung dan limbah pertanian terpilah","category":"WATCHLIST","mapping":"Proxy bahan nabati untuk pakan; bukan kode eksklusif tongkol/batang"},
+            {"hs":"230690","name":"Bungkil dan residu dari ekstraksi minyak nabati lainnya","local":"Hasil perkebunan dan residu biji-bijian","category":"WATCHLIST","mapping":"Hanya cocok untuk residu ekstraksi minyak tertentu"}
           ]
           rows, errors = [], []
           base = "https://comtradeapi.un.org/public/v1/preview/C/A/HS"
@@ -66,7 +82,7 @@ jobs:
                 for item in payload.get("data", []):
                   rows.append({
                     "hs": product["hs"], "product": product["name"], "localInput": product["local"],
-                    "category": product["category"], "year": int(item.get("refYear") or year),
+                    "category": product["category"], "mappingNote": product["mapping"], "year": int(item.get("refYear") or year),
                     "reporterCode": item.get("reporterCode"), "market": item.get("reporterDesc") or item.get("reporterISO") or str(item.get("reporterCode") or "Negara tidak diketahui"),
                     "tradeValueUsd": item.get("primaryValue") if item.get("primaryValue") is not None else item.get("TradeValue"),
                     "netWgt": item.get("netWgt"), "qty": item.get("qty"),
@@ -75,7 +91,7 @@ jobs:
                     "retrievedAt": now.isoformat(), "dataPeriod": str(item.get("period") or year),
                     "flow": item.get("flowCode") or "M", "partner": "Indonesia"
                   })
-              time.sleep(2.0)
+              time.sleep(1.2)
           previous = pathlib.Path("docs/radar.json")
           if not rows:
             if previous.exists():
@@ -91,8 +107,8 @@ jobs:
           out = {
             "schemaVersion":1, "updatedAt":now.isoformat(), "source":"UN Comtrade Public Preview API",
             "sourceUrl":"https://comtrade.un.org/en/api-docs",
-            "retrievalNote":"Nilai impor per negara dengan partner Indonesia; API preview publik dibatasi hingga 500 baris per permintaan. Data perdagangan tahunan dapat terlambat dipublikasikan.",
-            "yearsRequested":years, "yearsFetched":fetch_years, "futureYearsUnavailable":[year for year in years if year > now.year], "records":rows, "errors":errors,
+            "retrievalNote":"Nilai impor per negara dengan partner Indonesia; API preview publik dibatasi hingga 500 baris per permintaan. Data perdagangan tahunan dapat terlambat dipublikasikan. Beberapa kategori bahan desa memakai kode kelompok/proxy yang ditandai per produk; jangan menafsirkan data proxy sebagai permintaan spesifik tanpa verifikasi HS nasional.",
+            "yearsRequested":years, "yearsFetched":fetch_years, "futureYearsUnavailable":[year for year in years if year > now.year], "products":products, "records":rows, "errors":errors,
             "priceData":{"available":False,"note":"Harga internasional per produk belum tersedia dalam feed ini. Nilai perdagangan impor bukan harga satuan."}
           }
           previous.write_text(json.dumps(out, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
