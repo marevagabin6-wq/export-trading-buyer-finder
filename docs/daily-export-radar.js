@@ -60,6 +60,10 @@
     if(!feed){status.textContent='Memuat data perdagangan resmi…';return}
     items=buildRows();
     const products=new Set(items.map(x=>x.product));
+    const catalog=$('radarCatalog');
+    const catalogItems=(feed.products||[]).slice().sort((a,b)=>a.name.localeCompare(b.name));
+    if(catalog) catalog.innerHTML=catalogItems.map(p=>'<button type="button" data-radar-hs="'+esc(p.hs)+'" style="text-align:left;border:1px solid #e4e9e3;background:#fff;border-radius:9px;padding:10px;color:#1c2923"><b>'+esc(p.local||p.name)+'</b><div style="font-size:11px;color:#738078;margin-top:3px">'+esc(p.name)+' · HS '+esc(p.hs)+'</div></button>').join('');
+    catalog?.querySelectorAll('[data-radar-hs]').forEach(b=>b.addEventListener('click',()=>{productFilter.value=b.dataset.radarHs;render()}));
     const productFilter=$('radarProductFilter');
     const selectedFilter=productFilter.value;
     const options=(feed.products||[]).map(p=>({hs:p.hs,product:p.name})).sort((a,b)=>a.product.localeCompare(b.product));
@@ -67,7 +71,7 @@
     if(options.some(p=>p.hs===selectedFilter)) productFilter.value=selectedFilter;
     $('radarUpdated').textContent=feed.updatedAt?'Pengambilan data: '+new Date(feed.updatedAt).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB':'Feed belum berhasil diperbarui';
     $('radarSource').textContent=feed.retrievalNote||'Data perdagangan tahunan. Data bukan harga harian dan bukan bukti buyer aktif.';
-    $('radarProducts').textContent=products.size;
+    $('radarProducts').textContent=(feed.products||[]).length||products.size;
     $('radarMarkets').textContent=new Set(items.map(x=>x.market)).size;
     $('radarRecords').textContent=items.length;
     const newest=items.map(x=>x.latestYear).filter(Boolean).sort((a,b)=>b-a)[0];
