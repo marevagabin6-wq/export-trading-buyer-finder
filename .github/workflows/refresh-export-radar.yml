@@ -40,7 +40,7 @@ jobs:
           for product in products:
             for year in years:
               params = {
-                "reporterCode":"all", "period":str(year), "partnerCode":"360",
+                "period":str(year), "partnerCode":"360",
                 "cmdCode":product["hs"], "flowCode":"M", "partner2Code":"0",
                 "motCode":"0", "customsCode":"C00", "includeDesc":"true"
               }
@@ -75,7 +75,7 @@ jobs:
               pathlib.Path("docs/radar.json").write_text(json.dumps(old, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
               print("No data returned; preserved previous radar feed.")
               raise SystemExit(0)
-            raise SystemExit("UN Comtrade returned no data; no feed was written.")
+            print("No records from UN Comtrade. Request errors:", json.dumps(errors, ensure_ascii=False))\n    raise SystemExit("UN Comtrade returned no data; no feed was written.")
           rows.sort(key=lambda x: (x["hs"], x["year"], str(x["market"])))
           out = {
             "schemaVersion":1, "updatedAt":now.isoformat(), "source":"UN Comtrade Public Preview API",
