@@ -82,6 +82,18 @@ input,select,textarea{accent-color:#674323}
 <section class="section" id="reports"><div class="head"><div><div class="eyebrow">Daily market intelligence</div><h1>Laporan Harian</h1><p>Ringkasan peluang produk dan pasar dari berita perdagangan terbaru, lengkap dengan alasan, langkah riset, dan tautan sumber.</p></div><button class="btn primary" id="generateReportBtn">↻ Buat laporan hari ini</button></div>
 <div class="note">Catatan penting: laporan ini menganalisis sinyal dari judul berita yang tersedia, bukan data pembelian langsung dari buyer. Jangan anggap suatu perusahaan sedang mencari produk tertentu sebelum ada bukti permintaan yang bisa diverifikasi.</div>
 <div id="dailyReportStatus" class="muted">Menyiapkan laporan dari feed berita…</div><div id="dailyReportContent" class="card" style="margin-top:12px"><div class="empty">Mengumpulkan berita perdagangan terbaru…</div></div>
+<div class="card" id="advisorCard" style="margin-top:14px">
+  <div class="eyebrow">AI export advisor</div>
+  <h2 style="font-size:19px;margin:5px 0">Tanya AI soal peluang ekspor</h2>
+  <div class="muted">Tanya seperti ngobrol, misalnya: “Produk apa yang layak gue riset minggu ini?” AI memakai konteks feed yang tersedia, tetapi tidak menganggap berita sebagai bukti buyer aktif.</div>
+  <div id="advisorMessages" aria-live="polite" style="display:grid;gap:10px;margin:14px 0;max-height:360px;overflow:auto">
+    <div style="background:#f1e4cd;border:1px solid #e0cba8;border-radius:10px;padding:12px">Halo bro! Gue bisa bantu membaca laporan, menyusun strategi ekspor, dan menentukan langkah riset berikutnya. Login ke database dulu supaya chat bisa dipakai.</div>
+  </div>
+  <form id="advisorForm" style="display:grid;gap:9px">
+    <textarea id="advisorQuestion" rows="3" maxlength="3000" placeholder="Tulis pertanyaan ekspor lo di sini…" required style="width:100%;border:1px solid #dfcdb2;border-radius:9px;padding:11px;resize:vertical"></textarea>
+    <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap"><span id="advisorStatus" class="muted" style="margin:0">Chat menggunakan akun website yang login.</span><button id="advisorSend" class="btn primary" type="submit">Tanya AI ↗</button></div>
+  </form>
+</div>
 <div class="card" style="margin-top:14px"><h2>Arsip laporan di perangkat ini</h2><div class="muted">Laporan harian disimpan di browser ini. Arsip ini belum tersinkron ke Supabase dan tidak mengirim notifikasi otomatis.</div><div id="reportHistory" class="sources-mini"></div></div></section>
 <section class="section" id="sources"><div class="head"><div><div class="eyebrow">Panduan riset</div><h1>Sumber Riset</h1><p>Direktori dan data perdagangan untuk menemukan calon buyer.</p></div></div><div class="note">Gunakan sumber sebagai titik awal. Cocokkan dengan situs perusahaan dan catat URL bukti. Ketersediaan fitur dapat berbeda menurut negara atau akun.</div><div class="sources" id="sourceCards"></div></section>
 </main></div>
@@ -163,6 +175,39 @@ function generateDailyReport(save=true){
  if(save){let history=[];try{history=JSON.parse(localStorage.getItem(REPORT_HISTORY_KEY)||'[]')}catch{};const record={date,html,headline:signals[0]?.name||fresh[0]?.title||'Laporan pasar'};history=[record,...history.filter(x=>x.date!==date)].slice(0,14);try{localStorage.setItem(REPORT_HISTORY_KEY,JSON.stringify(history))}catch{};renderReportHistory()}
 }
 $('generateReportBtn')?.addEventListener('click',()=>generateDailyReport(true));
+
+const advisorHistory=[];
+function advisorBubble(role,text){
+ const wrap=document.createElement('div');
+ wrap.style.cssText='border:1px solid var(--line);border-radius:10px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;'+(role==='user'?'background:#fffaf2;margin-left:7%':'background:#f1e4cd;margin-right:7%');
+ const label=document.createElement('b');label.textContent=role==='user'?'Lo':'AI Export Advisor';
+ const body=document.createElement('div');body.style.marginTop='5px';body.textContent=text;
+ wrap.append(label,body);$('advisorMessages').appendChild(wrap);$('advisorMessages').scrollTop=$('advisorMessages').scrollHeight;
+}
+$('advisorForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const question=$('advisorQuestion').value.trim();if(!question)return;
+ const client=window.exportDeskSupabase;
+ if(!client){$('advisorStatus').textContent='Koneksi database belum siap. Muat ulang halaman dan coba lagi.';return;}
+ const btn=$('advisorSend');btn.disabled=true;btn.textContent='Sedang berpikir…';
+ advisorBubble('user',question);advisorHistory.push({role:'user',content:question});$('advisorQuestion').value='';$('advisorStatus').textContent='Menghubungi AI…';
+ try{
+  const {data:{session},error:sessionError}=await client.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!session){throw new Error('Login dulu ke akun website di Dashboard agar chat AI bisa digunakan.');}
+  const items=(window.__exportNewsItems||[]).slice(0,12).map(a=>({title:String(a.title||'').slice(0,250),url:String(a.url||'').slice(0,500),source:String(a.domain||'').slice(0,100)}));
+  const context=items.length?'Feed berita terbaru yang tersedia di aplikasi (judul dan URL saja; belum diverifikasi sebagai permintaan buyer):\n'+JSON.stringify(items):'Feed berita belum tersedia di sesi ini.';
+  const {data,error}=await client.functions.invoke('ai-export-advisor',{body:{messages:advisorHistory.slice(-12),context}});
+  if(error)throw error;
+  if(!data?.answer)throw new Error(data?.error||'AI belum mengirim jawaban.');
+  advisorBubble('assistant',data.answer);advisorHistory.push({role:'assistant',content:data.answer});$('advisorStatus').textContent='Jawaban AI • verifikasi fakta dan sumber sebelum mengambil keputusan.';
+ }catch(err){
+  const msg=err?.context?.error||err?.message||'Terjadi kesalahan.';
+  advisorBubble('assistant','Maaf bro, chat AI belum berhasil: '+msg);
+  $('advisorStatus').textContent='Belum berhasil. Coba login ulang atau periksa kuota/API Key.';
+ }finally{btn.disabled=false;btn.textContent='Tanya AI ↗';}
+});
+
 
 const NEWS_CACHE_KEY='exportDeskNewsCacheV2';
 function newsDate(raw){if(!raw)return 'Tanggal tidak tersedia';let s=String(raw);if(/^\\d{8}T?\\d{6}Z?$/.test(s)){s=s.replace(/Z$/,'');s=s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8)+'T'+s.slice(9,11)+':'+s.slice(11,13)+':'+s.slice(13,15)+'Z'}let d=new Date(s);return Number.isNaN(d.getTime())?'Tanggal tidak tersedia':d.toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})+' WIB'}
