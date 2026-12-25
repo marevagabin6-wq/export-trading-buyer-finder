@@ -20,6 +20,7 @@
       }
     }
   );
+  window.exportDeskSupabase = client;
   let user = null, ready = false, deals = [];
   const msg = (s, bad=false) => { $('authMessage').textContent=s; $('authMessage').style.color=bad?'#b42318':'var(--muted)'; };
   const requireLogin = () => { if (!user || !ready) { msg('Login dulu dan tunggu data selesai dimuat sebelum mengubah data.',true); return false; } return true; };
