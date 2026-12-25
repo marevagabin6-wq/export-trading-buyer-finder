@@ -5,7 +5,7 @@ on:
     - cron: '35 1 * * *'
   workflow_dispatch:
   push:
-    branches: [feature/daily-export-radar]
+    branches: [main, feature/daily-export-radar]
     paths:
       - '.github/workflows/refresh-export-radar.yml'
 
