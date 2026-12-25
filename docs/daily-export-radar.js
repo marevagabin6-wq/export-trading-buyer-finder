@@ -26,7 +26,7 @@
     for(const r of (feed?.records||[])){
       const key=[r.hs,r.market].join('|');
       if(!map.has(key)) map.set(key,{hs:r.hs,product:r.product,localInput:r.localInput,market:r.market,years:{}});
-      const o=map.get(key); o.years[r.year]=Number(r.tradeValueUsd);
+      const o=map.get(key); o.years[r.year]=r.tradeValueUsd == null ? null : Number(r.tradeValueUsd);
     }
     return [...map.values()].map(o=>{
       const years=Object.keys(o.years).map(Number).filter(y=>o.years[y] != null && Number.isFinite(o.years[y])).sort((a,b)=>a-b);
