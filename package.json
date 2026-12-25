@@ -1,0 +1,15 @@
+{
+  "name": "export-trading-buyer-finder-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android wrapper for Export Trading & Buyer Finder",
+  "scripts": {
+    "build:web": "node scripts/prepare-mobile.mjs"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}
