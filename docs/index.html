@@ -187,8 +187,12 @@ function advisorBubble(role,text){
 $('advisorForm')?.addEventListener('submit',async e=>{
  e.preventDefault();
  const question=$('advisorQuestion').value.trim();if(!question)return;
- const client=window.exportDeskSupabase;
- if(!client){$('advisorStatus').textContent='Koneksi database belum siap. Muat ulang halaman dan coba lagi.';return;}
+ let client=window.exportDeskSupabase;
+ // Fallback khusus chat AI jika bridge utama belum terpasang.
+ if(!client && window.supabase?.createClient){
+  try{client=window.exportDeskSupabase=window.supabase.createClient('https://pfpuqfbbsrhdaeyyvtzm.supabase.co','sb_publishable_Yuxmy5DkYyriUDQgfQ24ug_Sw3kjT_b',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage,storageKey:'export-finder-auth-v1'}})}catch(err){console.error('AI Supabase fallback failed',err)}
+ }
+ if(!client){$('advisorStatus').textContent='Koneksi database belum siap. Coba muat ulang halaman; jika tetap muncul, browser gagal memuat library Supabase.';return;}
  const btn=$('advisorSend');btn.disabled=true;btn.textContent='Sedang berpikir…';
  advisorBubble('user',question);advisorHistory.push({role:'user',content:question});$('advisorQuestion').value='';$('advisorStatus').textContent='Menghubungi AI…';
  try{
@@ -217,4 +221,4 @@ async function loadNews(){let button=$('refreshNews'),originalLabel=button?.text
 $('refreshNews').addEventListener('click',loadNews);
 loadNews();sourcesUI();render();renderOpportunities();renderSuppliers();renderReportHistory();
 window.exportDesk={$: $,esc:esc,safe:safe,rupiah:rupiah,scoreOpportunity:scoreOpportunity,render:render,renderOpportunities:renderOpportunities,renderSuppliers:renderSuppliers,open:open,bg:bg,get data(){return data},set data(v){data=v},get opportunities(){return opportunities},set opportunities(v){opportunities=v},get suppliers(){return suppliers},set suppliers(v){suppliers=v}};
-</script><script src="./supabase-bridge.js?v=20261225-loginfix2"></script></body></html>
+</script><script src="./supabase-bridge.js?v=20261225-ai-fix1"></script></body></html>
