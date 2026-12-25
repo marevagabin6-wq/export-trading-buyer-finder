@@ -27,7 +27,7 @@ jobs:
           import datetime, json, pathlib, time, urllib.parse, urllib.request, urllib.error
 
           now = datetime.datetime.now(datetime.timezone.utc)
-          years = [now.year - 2, now.year - 3, now.year - 4]
+          years = [2025, 2026, 2027]\n          fetch_years = [year for year in years if year <= now.year]
           products = [
             {"hs":"090111","name":"Kopi hijau (belum disangrai)","local":"Kopi","category":"RURAL OPPORTUNITY"},
             {"hs":"180100","name":"Biji kakao","local":"Kakao","category":"RURAL OPPORTUNITY"},
@@ -38,7 +38,7 @@ jobs:
           rows, errors = [], []
           base = "https://comtradeapi.un.org/public/v1/preview/C/A/HS"
           for product in products:
-            for year in years:
+            for year in fetch_years:
               params = {
                 "period":str(year), "partnerCode":"360",
                 "cmdCode":product["hs"], "flowCode":"M", "partner2Code":"0",
@@ -91,7 +91,7 @@ jobs:
             "schemaVersion":1, "updatedAt":now.isoformat(), "source":"UN Comtrade Public Preview API",
             "sourceUrl":"https://comtrade.un.org/en/api-docs",
             "retrievalNote":"Nilai impor per negara dengan partner Indonesia; API preview publik dibatasi hingga 500 baris per permintaan. Data perdagangan tahunan dapat terlambat dipublikasikan.",
-            "yearsRequested":years, "records":rows, "errors":errors,
+            "yearsRequested":years, "yearsFetched":fetch_years, "futureYearsUnavailable":[year for year in years if year > now.year], "records":rows, "errors":errors,
             "priceData":{"available":False,"note":"Harga internasional per produk belum tersedia dalam feed ini. Nilai perdagangan impor bukan harga satuan."}
           }
           previous.write_text(json.dumps(out, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
