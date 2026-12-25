@@ -27,7 +27,8 @@ jobs:
           import datetime, json, pathlib, time, urllib.parse, urllib.request, urllib.error
 
           now = datetime.datetime.now(datetime.timezone.utc)
-          years = [2025, 2026, 2027]\n          fetch_years = [year for year in years if year <= now.year]
+          years = [2025, 2026, 2027]
+          fetch_years = [year for year in years if year <= now.year]
           products = [
             {"hs":"090111","name":"Kopi hijau (belum disangrai)","local":"Kopi","category":"RURAL OPPORTUNITY"},
             {"hs":"180100","name":"Biji kakao","local":"Kakao","category":"RURAL OPPORTUNITY"},
