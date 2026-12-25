@@ -19,22 +19,31 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Fetch latest trade news
+      - name: Fetch recent, relevant trade news
         run: |
           python - <<'PY'
-          import datetime, pathlib, re, sys, urllib.parse, urllib.request, xml.etree.ElementTree as ET, json
+          import datetime, email.utils, json, pathlib, re, sys, urllib.parse, urllib.request, xml.etree.ElementTree as ET
 
+          now = datetime.datetime.now(datetime.timezone.utc)
+          cutoff = now - datetime.timedelta(days=45)
           queries = [
-              'export demand importer buyer sourcing procurement',
-              'international trade tariff customs export market',
-              'Indonesia exports furniture coffee cocoa handicraft commodity',
-              'shipping logistics supply chain export market access'
+              'Indonesia export furniture handicraft wood buyer importer',
+              'coffee cocoa spices rubber seafood export import demand buyer',
+              'importers sourcing procurement buyers furniture handicrafts',
+              'international trade tariff customs market access Indonesia export',
+              'textile apparel footwear export buyer sourcing trade',
+              'global imports demand commodities trade data'
           ]
 
-          relevant = re.compile(
-              r'export|import|trade|tariff|customs|supply chain|buyer|sourc|procure|demand|'
-              r'furniture|handicraft|coffee|cocoa|spice|rubber|seafood|timber|wood|textile|'
-              r'palm oil|indonesia|commodity|logistics|shipping|market access',
+          product_or_trade = re.compile(
+              r'export|import|trade|tariff|customs|buyer|importer|sourc|procure|demand|'
+              r'furniture|handicraft|coffee|cocoa|cacao|spice|rubber|seafood|timber|wood|'
+              r'textile|apparel|footwear|palm oil|indonesia|commodity|logistics|shipping|'
+              r'market access|trade agreement|purchase|tender|supply chain|market',
+              re.I
+          )
+          low_relevance = re.compile(
+              r'losartan|potassium|pharma|cryptocurrency|football|soccer|celebrity|vehicle export eligibility',
               re.I
           )
           articles, seen = [], set()
@@ -48,7 +57,7 @@ jobs:
                   'User-Agent': 'Mozilla/5.0 (compatible; ExportTradingBuyerFinder/1.0)'
               })
               try:
-                  with urllib.request.urlopen(request, timeout=30) as response:
+                  with urllib.request.urlopen(request, timeout=25) as response:
                       root = ET.fromstring(response.read())
               except Exception as exc:
                   print(f'Google News query failed: {query}: {exc}', file=sys.stderr)
@@ -60,8 +69,18 @@ jobs:
                   pubdate = (item.findtext('pubDate') or '').strip()
                   source_el = item.find('source')
                   source = (source_el.text or '').strip() if source_el is not None else 'Google News'
-
-                  if not title or not link or link in seen or not relevant.search(title):
+                  if not title or not link or link in seen:
+                      continue
+                  if not product_or_trade.search(title) or low_relevance.search(title):
+                      continue
+                  try:
+                      published = email.utils.parsedate_to_datetime(pubdate)
+                      if published.tzinfo is None:
+                          published = published.replace(tzinfo=datetime.timezone.utc)
+                      published = published.astimezone(datetime.timezone.utc)
+                  except Exception:
+                      continue
+                  if published < cutoff or published > now + datetime.timedelta(days=1):
                       continue
 
                   seen.add(link)
@@ -69,29 +88,28 @@ jobs:
                       'title': title,
                       'url': link,
                       'domain': source,
-                      'seendate': pubdate
+                      'seendate': pubdate,
+                      '_published': published.isoformat()
                   })
-                  if len(articles) >= 12:
-                      break
 
-              if len(articles) >= 12:
-                  break
-
+          articles.sort(key=lambda item: item['_published'], reverse=True)
+          articles = articles[:12]
           if not articles:
-              sys.exit('No relevant trade headlines found; keeping the existing feed unchanged.')
+              sys.exit('No recent relevant trade headlines found; keeping the existing feed unchanged.')
 
+          for article in articles:
+              article.pop('_published', None)
           output = {
-              'updated': datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              'articles': articles[:12]
+              'updated': now.isoformat(),
+              'articles': articles
           }
           pathlib.Path('docs/news.json').write_text(
               json.dumps(output, ensure_ascii=False, indent=2) + chr(10),
               encoding='utf-8'
           )
-
-          print('Saved', len(articles[:12]), 'relevant articles')
-          for article in articles[:12]:
-              print('-', article['title'])
+          print('Saved', len(articles), 'recent trade articles (last 45 days)')
+          for article in articles:
+              print('-', article['seendate'], article['title'])
           PY
       - name: Commit updated feed
         run: |
