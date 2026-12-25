@@ -6,6 +6,7 @@ on:
     paths:
       - 'docs/index.html'
       - 'docs/supabase-bridge.js'
+      - 'docs/news.json'
       - 'package.json'
       - 'capacitor.config.json'
       - 'scripts/prepare-mobile.mjs'
