@@ -57,6 +57,9 @@
     $('radarEmpty').style.display=shown.length?'none':'block';
     const leaders=items.slice(0,6);
     $('radarLeaders').innerHTML=leaders.length?leaders.map(x=>'<div class="mini"><span><b>'+esc(x.product)+'</b><div class="label">'+esc(x.market)+' · skor penyaringan '+x.score+'/100</div></span><span class="oppscore">'+(x.growthPct==null?'—':(x.growthPct>=0?'+':'')+num(x.growthPct)+'%')+'</span></div>').join(''):'<div class="empty">Belum ada data. Jalankan workflow pengumpulan data.</div>';
+    const growthRows=items.filter(x=>x.growthPct!=null).sort((a,b)=>Math.abs(b.growthPct)-Math.abs(a.growthPct)).slice(0,6);
+    const maxGrowth=Math.max(1,...growthRows.map(x=>Math.abs(x.growthPct)));
+    $('radarGrowthChart').innerHTML=growthRows.length?growthRows.map(x=>'<div class="barcol"><span class="label">'+(x.growthPct>=0?'+':'')+num(x.growthPct)+'%</span><div class="bar" style="height:'+Math.max(8,Math.abs(x.growthPct)/maxGrowth*82)+'%"></div><span>'+esc(x.product.split(' ')[0])+'</span></div>').join(''):'<div class="empty">Belum cukup data untuk membandingkan pertumbuhan.</div>';
     $('radarWarnings').innerHTML=(feed.errors||[]).length?'<div class="note">Sebagian permintaan data gagal: '+feed.errors.length+'. Data yang tidak tersedia tidak diisi dengan angka rekaan.</div>':'';
     if(!items.length) status.textContent='Belum ada data perdagangan yang berhasil diambil. Buka GitHub Actions dan jalankan “Refresh Daily Export Radar”.';
     else status.textContent='Data terbaca: '+items.length+' kombinasi produk-pasar. Ini statistik impor tahunan, bukan harga harian atau buyer terverifikasi.';
