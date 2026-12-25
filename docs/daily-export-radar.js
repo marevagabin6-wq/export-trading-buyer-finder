@@ -62,7 +62,7 @@
     const products=new Set(items.map(x=>x.product));
     const productFilter=$('radarProductFilter');
     const selectedFilter=productFilter.value;
-    const options=[...new Map((feed.records||[]).map(r=>[r.hs,{hs:r.hs,product:r.product}])).values()].sort((a,b)=>a.product.localeCompare(b.product));
+    const options=(feed.products||[]).map(p=>({hs:p.hs,product:p.name})).sort((a,b)=>a.product.localeCompare(b.product));
     productFilter.innerHTML='<option value="">Semua produk</option>'+options.map(p=>'<option value="'+esc(p.hs)+'">'+esc(p.product)+' · HS '+esc(p.hs)+'</option>').join('');
     if(options.some(p=>p.hs===selectedFilter)) productFilter.value=selectedFilter;
     $('radarUpdated').textContent=feed.updatedAt?'Pengambilan data: '+new Date(feed.updatedAt).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB':'Feed belum berhasil diperbarui';
